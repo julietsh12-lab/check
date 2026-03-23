@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>새 업무 추가</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', 'Malgun Gothic', Arial, sans-serif;
+      font-size: 14px;
+      color: #212121;
+      background: #f5f5f5;
+      padding: 16px;
+    }
+
+    h2 {
+      color: #1A237E;
+      font-size: 16px;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #1A237E;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #424242;
+      font-size: 13px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #BDBDBD;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #1A237E;
+      box-shadow: 0 0 0 2px rgba(26,35,126,.15);
+    }
+
+    textarea {
+      height: 64px;
+      resize: vertical;
+    }
+
+    .row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-wrap {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      justify-content: flex-end;
+    }
+
+    button {
+      padding: 9px 20px;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-save {
+      background: #1A237E;
+      color: white;
+    }
+    .btn-save:hover { background: #283593; }
+
+    .btn-cancel {
+      background: #E0E0E0;
+      color: #424242;
+    }
+    .btn-cancel:hover { background: #BDBDBD; }
+
+    .required::after {
+      content: ' *';
+      color: #EF5350;
+    }
+
+    #status {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      display: none;
+    }
+    .status-ok  { background: #E8F5E9; color: #2E7D32; }
+    .status-err { background: #FFEBEE; color: #C62828; }
+  </style>
+</head>
+<body>
+  <h2>✏️ 새 업무 추가</h2>
+
+  <div class="form-group">
+    <label class="required" for="task">업무명</label>
+    <input type="text" id="task" placeholder="업무 내용을 입력하세요">
+  </div>
+
+  <div class="row-2col">
+    <div class="form-group">
+      <label for="category">카테고리</label>
+      <select id="category">
+        <option value="수업준비">수업준비</option>
+        <option value="행정업무">행정업무</option>
+        <option value="생활지도">생활지도</option>
+        <option value="연구·연수">연구·연수</option>
+        <option value="디지털교육연구대회">디지털교육연구대회</option>
+        <option value="기타">기타</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="priority">우선순위</label>
+      <select id="priority">
+        <option value="🔴 높음">🔴 높음</option>
+        <option value="🟡 보통" selected>🟡 보통</option>
+        <option value="🟢 낮음">🟢 낮음</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row-2col">
+    <div class="form-group">
+      <label for="dueDate">마감일</label>
+      <input type="date" id="dueDate">
+    </div>
+
+    <div class="form-group">
+      <label for="dueTime">마감시간</label>
+      <input type="time" id="dueTime">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label for="memo">메모</label>
+    <textarea id="memo" placeholder="추가 메모를 입력하세요 (선택)"></textarea>
+  </div>
+
+  <div id="status"></div>
+
+  <div class="btn-wrap">
+    <button class="btn-cancel" onclick="google.script.host.close()">취소</button>
+    <button class="btn-save" onclick="saveTask()">💾 저장</button>
+  </div>
+
+  <script>
+    // 오늘 날짜를 기본값으로 설정
+    (function () {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('dueDate').value = today;
+    })();
+
+    function showStatus(msg, isOk) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className   = isOk ? 'status-ok' : 'status-err';
+      el.style.display = 'block';
+    }
+
+    function saveTask() {
+      const task = document.getElementById('task').value.trim();
+      if (!task) {
+        showStatus('⚠️ 업무명을 입력해 주세요.', false);
+        document.getElementById('task').focus();
+        return;
+      }
+
+      const taskData = {
+        task:     task,
+        category: document.getElementById('category').value,
+        priority: document.getElementById('priority').value,
+        dueDate:  document.getElementById('dueDate').value,
+        dueTime:  document.getElementById('dueTime').value,
+        memo:     document.getElementById('memo').value.trim(),
+      };
+
+      showStatus('저장 중...', true);
+
+      google.script.run
+        .withSuccessHandler(function () {
+          showStatus('✅ 저장되었습니다!', true);
+          setTimeout(function () { google.script.host.close(); }, 800);
+        })
+        .withFailureHandler(function (err) {
+          showStatus('❌ 저장 실패: ' + err.message, false);
+        })
+        .saveNewTask(taskData);
+    }
+
+    // Enter 키로 저장
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.ctrlKey) saveTask();
+    });
+  </script>
+</body>
+</html>
